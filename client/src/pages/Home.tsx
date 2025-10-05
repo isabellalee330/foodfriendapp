@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, AlertCircleIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 const DEMO_USER_ID = "demo-user";
 
@@ -15,6 +18,20 @@ interface MenuItem {
 }
 
 export default function Home() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const hasSeenDialog = localStorage.getItem("hasSeenVeganDialog");
+    if (!hasSeenDialog) {
+      setIsDialogOpen(true);
+    }
+  }, []);
+
+  const handleDialogClose = () => {
+    setIsDialogOpen(false);
+    localStorage.setItem("hasSeenVeganDialog", "true");
+  };
+
   const { data: userAllergens = [] } = useQuery<string[]>({
     queryKey: ["allergens", DEMO_USER_ID],
     queryFn: async () => {
@@ -45,6 +62,8 @@ export default function Home() {
   const safeItems = menuItems.filter(isSafeForUser);
   const unsafeItems = menuItems.filter(item => !isSafeForUser(item));
 
+  const diningHallName = menuItems.length > 0 ? menuItems[0].diningHallName : "Oath Pizza";
+
   if (isLoading) {
     return (
       <div className="bg-[#d3dadc] min-h-screen flex items-center justify-center">
@@ -54,54 +73,57 @@ export default function Home() {
   }
 
   return (
-    <div className="bg-[#d3dadc] min-h-screen pb-24">
-      <header className="px-7 pt-6 pb-4">
-        <h1 className="font-['Fredoka',sans-serif] font-semibold text-[#1c2e4a] text-4xl">
-          Food Friend
+    <div className="bg-[#d3dadc] overflow-hidden w-full min-w-[430px] min-h-[932px] relative flex flex-col">
+      <header className="flex flex-col gap-3 px-7 pt-3 pb-0">
+        <div className="flex items-center justify-between h-5">
+          <div className="[font-family:'Roboto',Helvetica] font-semibold text-black text-base tracking-[1.12px]">
+            10:12
+          </div>
+          <img
+            className="w-[79.44px] h-[15.93px]"
+            alt="Status indicators"
+            src="/figmaAssets/group-27.png"
+          />
+        </div>
+
+        <h1 className="[font-family:'Fredoka',Helvetica] font-semibold text-[#1c2e4a] text-4xl leading-[48px]">
+          {diningHallName}
         </h1>
-        <p className="font-['Montserrat',sans-serif] text-[#1c2e4a] mt-2">
-          Today's Menu
-        </p>
       </header>
 
-      <main>
+      <main className="flex-1 flex flex-col">
         {safeItems.length > 0 && (
-          <section className="mb-8">
-            <h2 className="px-7 pt-6 pb-4 font-['Montserrat',sans-serif] font-semibold text-black text-2xl">
+          <section className="flex flex-col">
+            <h2 className="px-[29px] pt-8 pb-4 [font-family:'Montserrat',Helvetica] font-semibold text-black text-2xl leading-7">
               Safe for you:
             </h2>
             <Separator className="bg-black/20" />
 
             {safeItems.map((item, index) => (
               <div key={item.id}>
-                <button className="w-full flex items-center gap-6 px-7 py-4 hover:bg-black/5 transition-colors">
-                  <div className="flex items-center justify-center w-10 h-10">
-                    <div className="relative w-5 h-5 bg-[#009951] rounded-sm flex items-center justify-center">
+                <button 
+                  className="w-full flex items-center gap-[27px] px-7 py-4 hover:bg-black/5 transition-colors"
+                  data-testid={`button-safe-item-${item.id}`}
+                >
+                  <div className="flex items-center justify-center w-[38px] h-[30px]">
+                    <div className="relative w-[18px] h-[18px] bg-[#009951] rounded-sm flex items-center justify-center">
                       <CheckIcon
                         className="w-6 h-6 text-white absolute"
                         strokeWidth={3}
                       />
                     </div>
                   </div>
-                  <div className="flex-1 text-left">
-                    <p className="font-['Montserrat',sans-serif] font-normal text-black text-xl">
-                      {item.name}
-                    </p>
-                    <p className="font-['Montserrat',sans-serif] text-sm text-gray-600 mt-1">
-                      {item.diningHallName}
-                    </p>
-                    {item.dietaryTags && item.dietaryTags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {item.dietaryTags.map(tag => (
-                          <span key={tag} className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <span 
+                    className="flex-1 text-left [font-family:'Montserrat',Helvetica] font-normal text-black text-2xl leading-7"
+                    data-testid={`text-item-name-${item.id}`}
+                  >
+                    {item.name}
+                  </span>
+                  <ChevronRightIcon className="w-[34px] h-[30px] text-black" />
                 </button>
-                {index < safeItems.length - 1 && <Separator className="bg-black/20" />}
+                {index < safeItems.length - 1 && (
+                  <Separator className="bg-black/20" />
+                )}
               </div>
             ))}
             <Separator className="bg-black/20" />
@@ -109,47 +131,65 @@ export default function Home() {
         )}
 
         {unsafeItems.length > 0 && (
-          <section>
-            <h2 className="px-7 pt-6 pb-4 font-['Montserrat',sans-serif] font-semibold text-black text-2xl">
+          <section className="flex flex-col">
+            <h2 className="px-[29px] pt-8 pb-4 [font-family:'Montserrat',Helvetica] font-semibold text-black text-2xl leading-7">
               {userAllergens.length > 0 ? "Not safe for you:" : "All Items:"}
             </h2>
             <Separator className="bg-black/20" />
 
             {unsafeItems.map((item, index) => (
               <div key={item.id}>
-                <button className="w-full flex items-center gap-6 px-7 py-4 hover:bg-black/5 transition-colors">
-                  <div className="flex items-center justify-center w-10 h-10">
-                    {userAllergens.length > 0 ? (
-                      <AlertCircleIcon className="w-6 h-6 text-orange-600" />
-                    ) : (
-                      <div className="w-6 h-6 bg-gray-300 rounded-full" />
-                    )}
+                <button 
+                  className="w-full flex items-center gap-[27px] px-7 py-4 hover:bg-black/5 transition-colors"
+                  data-testid={`button-unsafe-item-${item.id}`}
+                >
+                  <div className="flex items-center justify-center w-6 h-6">
+                    <div className="w-6 h-6 bg-[url(/figmaAssets/icon.svg)] bg-[100%_100%]" />
                   </div>
-                  <div className="flex-1 text-left">
-                    <p className="font-['Montserrat',sans-serif] font-normal text-black text-xl">
-                      {item.name}
-                    </p>
-                    <p className="font-['Montserrat',sans-serif] text-sm text-gray-600 mt-1">
-                      {item.diningHallName}
-                    </p>
-                    {item.allergens && item.allergens.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {item.allergens.map(allergen => (
-                          <span key={allergen} className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">
-                            {allergen}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <span 
+                    className="flex-1 text-left [font-family:'Montserrat',Helvetica] font-normal text-black text-2xl leading-7"
+                    data-testid={`text-item-name-${item.id}`}
+                  >
+                    {item.name}
+                  </span>
+                  <img
+                    className="w-[34px] h-[30px] object-cover"
+                    alt="Arrow"
+                    src="/figmaAssets/backarrow-icon-2.png"
+                  />
                 </button>
-                {index < unsafeItems.length - 1 && <Separator className="bg-black/20" />}
+                {index < unsafeItems.length - 1 && (
+                  <Separator className="bg-black/20" />
+                )}
               </div>
             ))}
             <Separator className="bg-black/20" />
           </section>
         )}
       </main>
+
+      <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
+        <DialogContent className="w-[303px] bg-white rounded-[15px] p-0 gap-0">
+          <DialogTitle className="sr-only">Vegan Options Available</DialogTitle>
+          <DialogDescription className="sr-only">Information about vegan options at the dining hall</DialogDescription>
+          <div className="px-[38px] pt-[27px] pb-6">
+            <p className="[font-family:'Montserrat',Helvetica] font-bold text-black text-base text-center leading-normal">
+              {diningHallName} offers vegan options for you! Make sure to select from the green options!
+            </p>
+          </div>
+          <Separator className="bg-black/20" />
+          <DialogFooter className="p-0 sm:justify-center">
+            <Button
+              variant="ghost"
+              onClick={handleDialogClose}
+              className="w-full h-auto py-4 rounded-none [font-family:'Montserrat',Helvetica] font-normal text-black text-base hover:bg-black/5"
+              data-testid="button-dialog-okay"
+            >
+              Okay
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
